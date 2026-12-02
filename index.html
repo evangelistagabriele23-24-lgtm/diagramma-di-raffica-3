@@ -1,0 +1,768 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Diagramma di raffica</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: tavola tecnica colorata a colonna unica (max 1080px). Hero blu pieno, KPI su campi tinta, grafico V-n al centro con passi guidati e cursore, poi velocità, formula e sensibilità. Ogni colore ha un significato: blu = raffica, arancio = manovra, verde acqua = volo livellato e VD, viola = stallo, rosso = zona critica. */
+:root {
+  --bg: #F2F5FA;
+  --surface: #FFFFFF;
+  --ink: #0D1B2E;
+  --ink2: #46576B;
+  --line: #D6DFEA;
+  --grid: #E5EBF3;
+  --blue: #0A62C9; --blue-soft: #E1EDFB;
+  --orange: #D9570B; --orange-soft: #FDEADB;
+  --teal: #0B8C7B; --teal-soft: #D8F2EC;
+  --violet: #6D45E0; --violet-soft: #ECE6FC;
+  --pink: #D02A6B; --amber: #B7790A;
+  --red: #C62828; --red-fill: rgba(198, 40, 40, 0.28);
+  --gustfill: rgba(10, 98, 201, 0.16);
+  --manfill: rgba(217, 87, 11, 0.12);
+  --on-accent: #FFFFFF;
+  --hero-bg: #0B4AA6; --hero-ink: #FFFFFF; --hero-sub: #CFE1FA;
+  --font-display: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0A121C; --surface: #111C29; --ink: #E8EEF6; --ink2: #9DB0C4; --line: #233447; --grid: #1A2A3B;
+    --blue: #5BA8FF; --blue-soft: #12304F;
+    --orange: #FF9B55; --orange-soft: #3A2213;
+    --teal: #3DD6C0; --teal-soft: #0F3A36;
+    --violet: #A58BFF; --violet-soft: #2A2250;
+    --pink: #FF7AA8; --amber: #FFC857;
+    --red: #FF8A7A; --red-fill: rgba(255, 138, 122, 0.3);
+    --gustfill: rgba(91, 168, 255, 0.2);
+    --manfill: rgba(255, 155, 85, 0.16);
+    --on-accent: #04121F;
+    --hero-bg: #123764; --hero-ink: #F2F7FF; --hero-sub: #A9C4E6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0A121C; --surface: #111C29; --ink: #E8EEF6; --ink2: #9DB0C4; --line: #233447; --grid: #1A2A3B;
+  --blue: #5BA8FF; --blue-soft: #12304F;
+  --orange: #FF9B55; --orange-soft: #3A2213;
+  --teal: #3DD6C0; --teal-soft: #0F3A36;
+  --violet: #A58BFF; --violet-soft: #2A2250;
+  --pink: #FF7AA8; --amber: #FFC857;
+  --red: #FF8A7A; --red-fill: rgba(255, 138, 122, 0.3);
+  --gustfill: rgba(91, 168, 255, 0.2);
+  --manfill: rgba(255, 155, 85, 0.16);
+  --on-accent: #04121F;
+  --hero-bg: #123764; --hero-ink: #F2F7FF; --hero-sub: #A9C4E6;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-block: 24px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.page { max-width: 1080px; margin: 0 auto; display: grid; gap: 44px; }
+.page > * { min-width: 0; animation: rise .5s ease both; }
+@keyframes rise { from { transform: translateY(8px); } to { transform: none; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--c, var(--blue)); } 100% { box-shadow: 0 0 0 14px transparent; } }
+
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6.5vw, 3.6rem); line-height: 1.02; letter-spacing: -0.02em; font-weight: 700; margin-bottom: 14px; }
+h2 { font-size: 1.55rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.eyebrow { display: flex; align-items: center; font: 500 12px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); margin: 0 0 10px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; }
+.lead { max-width: 64ch; color: var(--ink2); margin: 6px 0 0; }
+.sec-head { margin-bottom: 18px; }
+
+/* Hero */
+.hero { display: grid; gap: 20px; background: var(--hero-bg); color: var(--hero-ink); border-radius: 16px; padding: clamp(22px, 4vw, 38px); overflow: hidden; }
+@media (min-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr) 250px; align-items: center; } }
+.hero .eyebrow { color: var(--hero-sub); }
+.hero h1 { color: var(--hero-ink); }
+.hero .sub { max-width: 56ch; font-size: 1.1rem; color: var(--hero-sub); margin: 0; }
+.hero .author { display: inline-block; border: 1px solid rgba(255, 255, 255, .4); border-radius: 999px; padding: 6px 13px; font: 500 12px/1.3 var(--font-mono); letter-spacing: .05em; margin: 20px 0 0; }
+.hero-art { display: none; width: 100%; height: auto; }
+@media (min-width: 760px) { .hero-art { display: block; } }
+
+/* In sintesi */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.kpi { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; background: var(--surface); transition: background .3s; }
+.kpi .lab { font: 500 11.5px/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+.kpi .val { font: 600 2.4rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; margin: 8px 0 4px; }
+.kpi .val small { font-size: 1rem; color: var(--ink2); font-weight: 500; }
+.kpi .note { color: var(--ink2); font-size: .88rem; }
+.k-blue { background: var(--blue-soft); } .k-blue .val { color: var(--blue); }
+.k-teal { background: var(--teal-soft); } .k-teal .val { color: var(--teal); }
+.k-orange { background: var(--orange-soft); } .k-orange .val { color: var(--orange); }
+
+/* Diagramma */
+.diagram { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 920px) { .diagram { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.step { font: 500 .8rem var(--font-body); padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.step[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-accent); font-weight: 600; }
+.step.play { border-style: dashed; color: var(--blue); }
+.step:focus-visible, .chip:focus-visible, .try:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chart { min-width: 0; overflow: hidden; }
+.chart svg { display: block; max-width: 100%; height: auto; touch-action: pan-y; }
+.chart svg text { font-family: var(--font-mono); }
+.tk { fill: var(--ink2); font-size: 11px; }
+.gl { stroke: var(--grid); stroke-width: 1; }
+.lvl { stroke: var(--teal); stroke-width: 2.2; }
+.env { fill: var(--gustfill); stroke: var(--blue); stroke-width: 2.2; stroke-linejoin: round; }
+.crit { fill: var(--red-fill); stroke: none; }
+.ln { stroke: var(--blue); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; }
+.manfill { fill: var(--manfill); stroke: none; }
+.man { fill: none; stroke: var(--orange); stroke-width: 1.8; stroke-dasharray: 7 5; stroke-linejoin: round; }
+.stall { fill: none; stroke: var(--violet); stroke-width: 1.8; stroke-dasharray: 2 4; stroke-linecap: round; }
+.cur { stroke: var(--ink2); stroke-width: 1; stroke-dasharray: 3 3; }
+.lbl { font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.lbl-blue { fill: var(--blue); } .lbl-teal { fill: var(--teal); } .lbl-orange { fill: var(--orange); } .lbl-violet { fill: var(--violet); }
+.lbl-C { fill: var(--blue); } .lbl-D { fill: var(--teal); }
+.grp { transition: opacity .25s; }
+.chart svg[data-focus="level"] .grp:not(.grp-level) { opacity: .08; }
+.chart svg[data-focus="gust"] .grp:not(.grp-level):not(.grp-lines) { opacity: .08; }
+.chart svg[data-focus="speeds"] .grp-man, .chart svg[data-focus="speeds"] .grp-stall { opacity: .08; }
+.chart svg[data-focus="man"] .grp-lines { opacity: .08; }
+.pt { cursor: pointer; outline: none; }
+.pt .dot2 { fill: var(--surface); stroke-width: 2.8; }
+.pt.c-C .dot2 { stroke: var(--blue); } .pt.c-D .dot2 { stroke: var(--teal); }
+.pt .dot2.bad { fill: var(--red); stroke: var(--red); }
+.pt:hover .dot2, .pt:focus-visible .dot2 { stroke-width: 4.5; }
+
+.caption { margin: 12px 0 0; padding: 11px 14px; border-radius: 10px; font-size: .92rem; background: var(--blue-soft); transition: background .25s; }
+.caption[data-k="level"] { background: var(--teal-soft); }
+.caption[data-k="man"] { background: var(--orange-soft); }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font: 500 .8rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink2); min-height: 1.6em; }
+.readout b { color: var(--ink); font-weight: 600; }
+.r-gust { color: var(--blue); } .r-man { color: var(--orange); }
+.r-flag { padding: 0 8px; border-radius: 999px; font-weight: 600; }
+.r-flag.ok { background: var(--teal-soft); color: var(--teal); }
+.r-flag.bad { background: var(--red-fill); color: var(--red); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 500 .8rem var(--font-body); cursor: pointer; }
+.chip i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.chip[aria-pressed="false"] { opacity: .55; }
+.chip[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+
+.controls { display: grid; gap: 18px; }
+.controls h3 { font: 500 11.5px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); margin: 0 0 8px; }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label { padding: 9px 4px; text-align: center; font-size: .8rem; line-height: 1.25; cursor: pointer; border-right: 1px solid var(--line); }
+.seg label:last-of-type { border-right: 0; }
+.seg input:checked + label { background: var(--blue); color: var(--on-accent); font-weight: 600; }
+.seg input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: -3px; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.field { display: grid; gap: 4px; min-width: 0; border-radius: 8px; }
+.field.pulse { animation: pulse 1.1s ease-out; }
+.field .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .84rem; }
+.field .row label { display: flex; align-items: center; }
+.field output { font: 500 .8rem var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+input[type=range] { width: 100%; margin: 0; }
+.hint { color: var(--ink2); font-size: .82rem; margin: 0; }
+
+details.more { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+details.more > summary { cursor: pointer; font-weight: 500; font-size: .92rem; list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: "+"; display: inline-block; width: 1.2em; color: var(--ink2); font-family: var(--font-mono); }
+details.more[open] > summary::before { content: "–"; }
+details.more ul { margin: 8px 0 0; padding-left: 1.2em; color: var(--ink2); max-width: 68ch; }
+details.more li { margin-bottom: 4px; }
+summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+
+/* Due velocità */
+.speeds { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.speed { border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.s-C { background: var(--blue-soft); --c: var(--blue); }
+.s-D { background: var(--teal-soft); --c: var(--teal); }
+.speed .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.speed .nm { font: 700 1.9rem/1.1 var(--font-display); color: var(--c); }
+.speed .what { font-weight: 500; }
+.speed .dn { font: 600 1.15rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--c); }
+.speed .bar { height: 12px; background: var(--surface); border-radius: 6px; overflow: hidden; margin: 10px 0 8px; }
+.speed .bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 6px; transition: width .35s ease; }
+.speed .meta { color: var(--ink2); font: 400 .8rem var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Formula */
+.formula { font: 500 clamp(1.05rem, 3.2vw, 1.55rem) var(--font-mono); padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; white-space: nowrap; }
+.formula small { display: block; font-size: .78rem; font-weight: 400; color: var(--ink2); margin-top: 8px; white-space: normal; font-family: var(--font-body); }
+.c-amber { color: var(--amber); } .c-blue { color: var(--blue); } .c-teal { color: var(--teal); } .c-pink { color: var(--pink); } .c-violet { color: var(--violet); } .c-ink2 { color: var(--ink2); }
+.calc { font: 400 .86rem var(--font-mono); color: var(--ink2); margin: 10px 0 0; overflow-x: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.calc b { color: var(--ink); font-weight: 600; }
+.terms { margin-top: 14px; border-top: 1px solid var(--line); }
+details.term { border-bottom: 1px solid var(--line); }
+details.term > summary { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 10px 2px; cursor: pointer; list-style: none; }
+details.term > summary::-webkit-details-marker { display: none; }
+details.term .sym { font: 700 1.1rem var(--font-display); }
+details.term .val { font: 500 .85rem var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+details.term .val::after { content: "+"; margin-left: 10px; color: var(--ink2); }
+details.term[open] .val::after { content: "–"; }
+details.term .body { margin: 0 0 12px calc(3.4rem + 10px); color: var(--ink2); max-width: 60ch; }
+details.term .body p { margin: 0 0 8px; }
+.try { font: 500 .78rem var(--font-body); padding: 5px 11px; border-radius: 999px; border: 1px solid var(--c); background: transparent; color: var(--c); cursor: pointer; }
+.try:hover { background: var(--c); color: var(--on-accent); }
+
+/* Sensibilità */
+.tornado { display: grid; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+.tor-row { display: grid; grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr) 8.5rem; gap: 12px; align-items: center; padding: 6px 0; border-radius: 6px; }
+.tor-row:focus-visible { outline: 2px solid var(--ink); }
+.tor-name { display: flex; align-items: center; font-size: .88rem; font-weight: 500; }
+.tor-track { position: relative; height: 31px; }
+.tor-axis { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--ink2); opacity: .6; }
+.tb { position: absolute; height: 9px; border-radius: 2px; background: var(--c); }
+.tb.light { opacity: .4; }
+.tor-val { font: 500 .78rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink2); text-align: right; }
+@media (max-width: 560px) { .tor-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .tor-val { text-align: left; } }
+
+.closing { background: var(--teal-soft); border-radius: 14px; padding: clamp(20px, 4vw, 32px); }
+.closing p { font: 600 clamp(1.25rem, 3.8vw, 1.8rem)/1.3 var(--font-display); max-width: 34ch; text-wrap: balance; margin: 0; }
+.closing span { color: var(--teal); }
+footer { color: var(--ink2); font-size: .85rem; display: grid; gap: 10px; max-width: 74ch; }
+footer h3 { font: 500 11.5px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; margin: 0; }
+footer ul { margin: 0; padding-left: 1.1em; }
+
+.tip { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; background: var(--ink); color: var(--bg); padding: 7px 10px; border-radius: 6px; font: 12px/1.4 var(--font-mono); max-width: 250px; opacity: 0; transition: opacity .12s; }
+.tip.on { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<main class="page">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Costruzioni aeronautiche · Carichi di volo · Normativa FAR</p>
+      <h1>Diagramma di raffica</h1>
+      <p class="sub">Una raffica verticale aggiunge carico alle ali. Il diagramma V-n mostra quanto, a ogni velocità, e se supera il limite di manovra.</p>
+      <p class="author">Gabriele Evangelista · CL: 4aca</p>
+    </div>
+    <svg class="hero-art" viewBox="0 0 250 160" aria-hidden="true">
+      <path d="M26 10V148M12 98H240" stroke="rgba(255,255,255,.5)" stroke-width="1.5" fill="none"/>
+      <path d="M26 98L140 40L204 58V122L140 136Z" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M26 132Q80 126 92 24H204V148H100" fill="none" stroke="#FFB27A" stroke-width="2" stroke-dasharray="7 5" stroke-linejoin="round"/>
+      <circle cx="26" cy="98" r="5" fill="#5EEAD4"/><circle cx="140" cy="40" r="5.5" fill="#fff"/><circle cx="204" cy="58" r="5.5" fill="#5EEAD4"/>
+    </svg>
+  </header>
+
+  <section class="kpis" aria-label="In sintesi" aria-live="polite">
+    <div class="kpi k-blue"><div class="lab">n massimo da raffica</div><div class="val" id="k1v"></div><div class="note" id="k1n"></div></div>
+    <div class="kpi k-teal"><div class="lab">n minimo da raffica</div><div class="val" id="k2v"></div><div class="note" id="k2n"></div></div>
+    <div class="kpi" id="kc3"><div class="lab">Carico che governa</div><div class="val" id="k3v"></div><div class="note" id="k3n"></div></div>
+  </section>
+
+  <section aria-labelledby="h-diagramma">
+    <div class="sec-head">
+      <p class="eyebrow"><i class="dot" style="--c:var(--blue)"></i>Diagramma</p>
+      <h2 id="h-diagramma">Il diagramma V-n</h2>
+      <p class="lead">Segui il percorso guidato, poi cambia l'aereo e guarda se il contorno blu esce dal campo di manovra arancione. Nei grossi trasporti succede spesso, nei caccia di solito il contrario.</p>
+    </div>
+    <div class="diagram">
+      <div class="panel">
+        <div class="steps" id="steps" role="group" aria-label="Percorso guidato"></div>
+        <div class="chart" id="chart"></div>
+        <div class="readout" id="readout" aria-live="off"></div>
+        <p class="caption" id="caption" data-k="all"></p>
+        <div class="chips" role="group" aria-label="Elementi del grafico">
+          <button type="button" class="chip" data-k="man" aria-pressed="true"><i style="--c:var(--orange)"></i>Campo di manovra</button>
+          <button type="button" class="chip" data-k="stall" aria-pressed="true"><i style="--c:var(--violet)"></i>Curve di stallo</button>
+          <button type="button" class="chip" data-k="mid" aria-pressed="true"><i style="--c:var(--blue)"></i>Rette di raffica</button>
+          <button type="button" class="chip" data-k="crit" aria-pressed="true"><i style="--c:var(--red)"></i>Zona critica</button>
+        </div>
+        <details class="more">
+          <summary>Come leggere il grafico</summary>
+          <ul>
+            <li>Ogni retta parte da n = 1 (volo livellato) e sale o scende con la velocità: più vai veloce, più la stessa raffica pesa.</li>
+            <li>Il contorno blu unisce i punti a VC e a VD con un segmento: tra le due velocità il carico di raffica varia linearmente.</li>
+            <li>Il riquadro arancione è il campo di manovra. La parte rossa è dove la raffica supera il limite e dimensiona la struttura.</li>
+          </ul>
+        </details>
+      </div>
+      <div class="panel controls">
+        <div>
+          <h3>Aereo di esempio</h3>
+          <div class="seg" role="radiogroup" aria-label="Aereo di esempio">
+            <input type="radio" name="preset" id="p-tp" value="tp"><label for="p-tp">Turboprop regionale</label>
+            <input type="radio" name="preset" id="p-jr" value="jr"><label for="p-jr">Jet regionale</label>
+            <input type="radio" name="preset" id="p-jl" value="jl" checked><label for="p-jl">Jet di linea</label>
+          </div>
+        </div>
+        <div>
+          <h3>Parametri</h3>
+          <div class="sliders">
+            <div class="field" id="f-ws" style="--c:var(--violet)"><div class="row"><label for="ws"><i class="dot" style="--c:var(--violet)"></i>Carico alare Q/S</label><output id="o-ws" for="ws"></output></div><input type="range" id="ws" min="1500" max="7500" step="100" style="accent-color:var(--violet)"></div>
+            <div class="field" id="f-a" style="--c:var(--teal)"><div class="row"><label for="a"><i class="dot" style="--c:var(--teal)"></i>Pendenza a</label><output id="o-a" for="a"></output></div><input type="range" id="a" min="4" max="6.2" step="0.1" style="accent-color:var(--teal)"></div>
+            <div class="field" id="f-c" style="--c:var(--amber)"><div class="row"><label for="c"><i class="dot" style="--c:var(--amber)"></i>Corda media</label><output id="o-c" for="c"></output></div><input type="range" id="c" min="1" max="6" step="0.1" style="accent-color:var(--amber)"></div>
+            <div class="field" id="f-vc" style="--c:var(--pink)"><div class="row"><label for="vc"><i class="dot" style="--c:var(--pink)"></i>Velocità VC</label><output id="o-vc" for="vc"></output></div><input type="range" id="vc" min="60" max="260" step="5" style="accent-color:var(--pink)"></div>
+          </div>
+        </div>
+        <p class="hint">Suggerimento: porta il carico alare verso 3000 N/m² e guarda la zona rossa crescere.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-velocita">
+    <div class="sec-head">
+      <p class="eyebrow"><i class="dot" style="--c:var(--teal)"></i>Velocità di progetto</p>
+      <h2 id="h-velocita">Due velocità, due raffiche</h2>
+      <p class="lead">Fino a VC il regolamento prevede raffiche di ±15,2 m/s, a VD di ±7,6 m/s. Tra le due velocità il carico di raffica varia linearmente.</p>
+    </div>
+    <div class="speeds">
+      <div class="speed s-C" data-tip="VC: velocità di crociera di progetto. Fino a VC il regolamento prevede raffiche di ±15,2 m/s.">
+        <div class="head"><span class="nm">VC</span><span class="dn" id="dn-C"></span></div>
+        <div class="what">Crociera di progetto</div>
+        <div class="bar"><i id="br-C"></i></div>
+        <div class="meta" id="mt-C"></div>
+      </div>
+      <div class="speed s-D" data-tip="VD: velocità di picchiata di progetto. A VD il regolamento prevede raffiche di ±7,6 m/s. Qui VD = 1,25 VC, un'ipotesi didattica.">
+        <div class="head"><span class="nm">VD</span><span class="dn" id="dn-D"></span></div>
+        <div class="what">Picchiata di progetto</div>
+        <div class="bar"><i id="br-D"></i></div>
+        <div class="meta" id="mt-D"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-formula">
+    <div class="sec-head">
+      <p class="eyebrow"><i class="dot" style="--c:var(--violet)"></i>Formula</p>
+      <h2 id="h-formula">Da dove viene Δn</h2>
+      <p class="lead">La raffica W cambia l'angolo d'attacco di circa W/V. L'ala risponde con più portanza, e l'incremento diviso per il peso è Δn.</p>
+    </div>
+    <div class="formula">Δn = <span class="c-ink2">ρ</span> · <span class="c-amber">F</span> · <span class="c-blue">W</span> · <span class="c-teal">a</span> · <span class="c-pink">V</span> / (2 · <span class="c-violet">Q/S</span>)<small>Raffica verso l'alto: n = 1 + Δn. Verso il basso: n = 1 − Δn. I colori sono quelli dei cursori.</small></div>
+    <p class="calc" id="calc"></p>
+    <div class="terms">
+      <details class="term"><summary><span class="sym c-ink2">ρ</span><span>Densità dell'aria</span><span class="val">1,225 kg/m³</span></summary>
+        <div class="body"><p>Densità al livello del mare. Le velocità sono equivalenti (EAS), quindi si usa sempre questo valore.</p></div></details>
+      <details class="term"><summary><span class="sym c-amber">F</span><span>Fattore di attenuazione</span><span class="val" id="v-kg"></span></summary>
+        <div class="body"><p>La raffica reale non è istantanea, quindi il carico si attenua. Il regolamento fornisce F; qui uso la formula classica F = 0,88μ/(5,3+μ), con μ = 2(Q/S)/(ρ c̄ a g), qui <span id="v-mu"></span>.</p><button type="button" class="try" data-for="c" style="--c:var(--amber)">Prova con la corda</button></div></details>
+      <details class="term"><summary><span class="sym c-blue">W</span><span>Velocità di raffica</span><span class="val" id="v-ude"></span></summary>
+        <div class="body"><p>Da normativa: ±15,2 m/s fino a VC, ±7,6 m/s a VD. Verso l'alto aumenta l'incidenza, verso il basso la riduce.</p></div></details>
+      <details class="term"><summary><span class="sym c-teal">a</span><span>Pendenza della portanza cPα</span><span class="val" id="v-a"></span></summary>
+        <div class="body"><p>Pendenza della curva CL–α dell'ala intera, per radiante. Un'ala più snella e con più freccia ha una pendenza minore.</p><button type="button" class="try" data-for="a" style="--c:var(--teal)">Prova con la pendenza</button></div></details>
+      <details class="term"><summary><span class="sym c-pink">V</span><span>Velocità equivalente</span><span class="val" id="v-v"></span></summary>
+        <div class="body"><p>L'angolo d'attacco varia di W/V, ma la pressione dinamica cresce con V². Il risultato è un Δn proporzionale a V.</p><button type="button" class="try" data-for="vc" style="--c:var(--pink)">Prova con VC</button></div></details>
+      <details class="term"><summary><span class="sym c-violet">Q/S</span><span>Carico alare</span><span class="val" id="v-ws"></span></summary>
+        <div class="body"><p>Peso diviso superficie alare. Un carico alare elevato smorza la raffica, ma alza la velocità minima di atterraggio.</p><button type="button" class="try" data-for="ws" style="--c:var(--violet)">Prova con il carico alare</button></div></details>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-sens">
+    <div class="sec-head">
+      <p class="eyebrow"><i class="dot" style="--c:var(--pink)"></i>Sensibilità</p>
+      <h2 id="h-sens">Cosa pesa di più</h2>
+      <p class="lead">Variazione di Δn a VC se un parametro cambia del 20 %. Barra piena: +20 %. Barra chiara: −20 %. Passa sopra una riga per i valori.</p>
+    </div>
+    <div class="tornado" id="tornado"></div>
+  </section>
+
+  <section class="closing" aria-label="Conclusione">
+    <p>Un carico alare alto smorza la raffica ma alza la velocità d'atterraggio. <span>Lo risolvono gli ipersostentatori.</span></p>
+  </section>
+
+  <footer>
+    <details class="more" style="margin-top:0;border-top:0;padding-top:0">
+      <summary>Limiti del modello</summary>
+      <ul>
+        <li>Il materiale di normativa indica solo VC e VD. I regolamenti più recenti (per esempio CS-25.341) usano raffiche discrete con gradiente e altri fattori, qui non inclusi.</li>
+        <li>Aereo rigido, carichi simmetrici, stallo a CLmax = 1,4 (negativo a CL = −1,0) e VD = 1,25 VC sono ipotesi didattiche. La zona rossa mostra dove la raffica supera i limiti di manovra +2,5 e −1,0, valori tipici dei grandi aerei da trasporto.</li>
+        <li>L'inviluppo combinato completo manovra + raffica non è tracciato come contorno unico.</li>
+      </ul>
+    </details>
+    <h3>Fonti</h3>
+    <ul>
+      <li>Flaccavento, M., <i>Nuovo Tecnica aeronautica</i>, Ulrico Hoepli, 2023: «Il diagramma di raffica – Normativa» (raffiche a VC e VD, formula di Δn, diagramma inviluppo).</li>
+      <li>Costruzioni Aeronautiche II, A.A. 2003-2004, lezione del 29-10-03, §7.1 «Comportamento a raffica del velivolo» (equivalenza raffica-manovra, attenuazione, effetto del carico alare).</li>
+      <li>Pratt, K. G. e Walker, W. G., NACA Report 1206 (1954), formula rivista del carico di raffica (usata per F, non presente nei materiali allegati).</li>
+    </ul>
+    <p style="margin:0">Elaborato di Gabriele Evangelista · CL: 4aca</p>
+  </footer>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(function () {
+  var RHO0 = 1.225, G = 9.81, CLMAX = 1.4, CLMIN = 1.0, NMAN = 2.5, NNEG = -1.0, KT = 1.94384;
+  var UDE = { C: 15.2, D: 7.6 };
+  var PRESETS = {
+    tp: { ws: 3700, a: 5.0, c: 2.3, vc: 130 },
+    jr: { ws: 5000, a: 5.0, c: 3.0, vc: 155 },
+    jl: { ws: 6200, a: 5.5, c: 4.0, vc: 175 }
+  };
+  var STEPS = [
+    { k: 'all', t: 'Tutto' },
+    { k: 'level', t: '1 · Volo livellato' },
+    { k: 'gust', t: '2 · La raffica' },
+    { k: 'speeds', t: '3 · Due velocità' },
+    { k: 'man', t: '4 · Manovra a confronto' }
+  ];
+  var PARAMS = [
+    { k: 'ws', name: 'Carico alare Q/S', c: 'var(--violet)' },
+    { k: 'vc', name: 'Velocità VC', c: 'var(--pink)' },
+    { k: 'a', name: 'Pendenza a', c: 'var(--teal)' },
+    { k: 'c', name: 'Corda media', c: 'var(--amber)' }
+  ];
+  var state = Object.assign({ man: true, stall: true, mid: true, crit: true, focus: 'all' }, PRESETS.jl);
+  var view = null, lastW = 0, tourT = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var nf = function (x, d) {
+    if (d === undefined) d = 2;
+    return x.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false }).replace('-', '−');
+  };
+
+  function calc(s) {
+    var mu = 2 * s.ws / (RHO0 * s.c * s.a * G);
+    var kg = 0.88 * mu / (5.3 + mu);
+    var k = function (u) { return RHO0 * kg * u * s.a / (2 * s.ws); };
+    var vs1 = Math.sqrt(2 * s.ws / (RHO0 * CLMAX));
+    var vsn = Math.sqrt(2 * s.ws / (RHO0 * CLMIN));
+    var vd = 1.25 * s.vc;
+    var mk = function (key, v) {
+      var ude = UDE[key], kk = k(ude), dn = kk * v;
+      return { key: key, v: v, ude: ude, k: kk, dn: dn, top: 1 + dn, bot: 1 - dn };
+    };
+    var P = { C: mk('C', s.vc), D: mk('D', vd) };
+    var keys = ['C', 'D'];
+    var topKey = keys.reduce(function (a, b) { return P[b].top > P[a].top ? b : a; });
+    var botKey = keys.reduce(function (a, b) { return P[b].bot < P[a].bot ? b : a; });
+    var top = P[topKey].top, bot = P[botKey].bot;
+    var margin = Math.min(NMAN - top, bot - NNEG);
+    return { mu: mu, kg: kg, vs1: vs1, vsn: vsn, va: vs1 * Math.sqrt(NMAN), P: P, top: top, bot: bot, topKey: topKey, botKey: botKey, margin: margin, gustGoverns: margin < 0 };
+  }
+
+  function gustAt(m, v) {
+    var C = m.P.C, D = m.P.D;
+    if (v > D.v) return null;
+    if (v <= C.v) return C.dn / C.v * v;
+    return C.dn + (D.dn - C.dn) * (v - C.v) / (D.v - C.v);
+  }
+
+  function captionFor(m) {
+    switch (state.focus) {
+      case 'level': return 'In volo livellato n = 1: la portanza è uguale al peso. Ogni raffica parte da qui.';
+      case 'gust': return 'Una raffica verso l\'alto aumenta l\'incidenza e quindi la portanza, e n sale. Verso il basso n scende. Più l\'aereo è veloce, più la retta è ripida.';
+      case 'speeds': return 'Il regolamento fissa due punti: a VC una raffica di ±15,2 m/s, a VD di ±7,6 m/s. Il segmento tra i due chiude il contorno blu.';
+      case 'man': return 'Il riquadro arancione è il campo di manovra. ' + (m.gustGoverns
+        ? 'Qui il contorno blu lo supera: la zona rossa è dove comanda la raffica.'
+        : 'Qui il contorno blu resta dentro i limiti: comanda la manovra.');
+      default: return 'Tocca un punto del grafico o muovi il cursore per leggere n a ogni velocità. Prova i cursori dei parametri.';
+    }
+  }
+
+  function kpis(m) {
+    var pt = m.P[m.topKey];
+    $('k1v').innerHTML = nf(m.top) + ' <small>g</small>';
+    $('k1n').textContent = 'a V' + m.topKey + ' · V = ' + nf(pt.v, 0) + ' m/s · Δn = +' + nf(pt.dn);
+    $('k2v').innerHTML = nf(m.bot) + ' <small>g</small>';
+    $('k2n').textContent = 'a V' + m.botKey + ' · limite di manovra −1,0 g';
+    $('kc3').className = 'kpi ' + (m.gustGoverns ? 'k-blue' : 'k-orange');
+    $('k3v').textContent = m.gustGoverns ? 'Raffica' : 'Manovra';
+    $('k3n').textContent = m.gustGoverns
+      ? 'La raffica supera il limite di manovra di ' + nf(-m.margin) + ' g'
+      : 'La raffica resta sotto il limite, margine ' + nf(m.margin) + ' g';
+  }
+
+  function speeds(m) {
+    var maxDn = Math.max(m.P.C.dn, m.P.D.dn);
+    ['C', 'D'].forEach(function (key) {
+      var p = m.P[key];
+      $('dn-' + key).textContent = '±' + nf(p.dn) + ' g';
+      $('br-' + key).style.width = (p.dn / maxDn * 100).toFixed(1) + '%';
+      $('mt-' + key).textContent = 'W ' + nf(p.ude, 1) + ' m/s · V ' + nf(p.v, 0) + ' m/s (' + nf(p.v * KT, 0) + ' kt)';
+    });
+  }
+
+  function formula(m) {
+    var c = m.P.C;
+    $('calc').innerHTML = 'A VC: Δn = ' + nf(RHO0, 3) + ' · <span class="c-amber">' + nf(m.kg) + '</span> · <span class="c-blue">' + nf(c.ude, 1) +
+      '</span> · <span class="c-teal">' + nf(state.a, 1) + '</span> · <span class="c-pink">' + nf(c.v, 0) + '</span> / (2 · <span class="c-violet">' +
+      nf(state.ws, 0) + '</span>) = <b>' + nf(c.dn) + '</b>';
+    $('v-kg').textContent = nf(m.kg);
+    $('v-mu').textContent = 'μ = ' + nf(m.mu, 1);
+    $('v-ude').textContent = nf(c.ude, 1) + ' m/s (VC)';
+    $('v-v').textContent = nf(c.v, 0) + ' m/s';
+    $('v-a').textContent = nf(state.a, 1) + ' /rad';
+    $('v-ws').textContent = nf(state.ws, 0) + ' N/m²';
+  }
+
+  function tornado() {
+    var base = calc(state).P.C.dn;
+    var rows = PARAMS.map(function (p) {
+      var u = Object.assign({}, state), d = Object.assign({}, state);
+      u[p.k] = state[p.k] * 1.2; d[p.k] = state[p.k] * 0.8;
+      return { p: p, up: calc(u).P.C.dn / base - 1, dn: calc(d).P.C.dn / base - 1 };
+    });
+    var mx = 0.001;
+    rows.forEach(function (r) { mx = Math.max(mx, Math.abs(r.up), Math.abs(r.dn)); });
+    var pc = function (x) { return (x >= 0 ? '+' : '−') + nf(Math.abs(x) * 100, 0) + ' %'; };
+    var seg = function (ch, top, solid) {
+      var w = Math.abs(ch) / mx * 50, left = ch >= 0 ? 50 : 50 - w;
+      return '<b class="tb' + (solid ? '' : ' light') + '" style="top:' + top + 'px;left:' + left.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></b>';
+    };
+    $('tornado').innerHTML = rows.map(function (r) {
+      var tipTxt = r.p.name + ': +20 % del parametro cambia Δn di ' + pc(r.up) + ', −20 % lo cambia di ' + pc(r.dn) + '.';
+      return '<div class="tor-row" tabindex="0" data-tip="' + tipTxt + '"><span class="tor-name"><i class="dot" style="--c:' + r.p.c + '"></i>' + r.p.name +
+        '</span><div class="tor-track" style="--c:' + r.p.c + '"><i class="tor-axis"></i>' + seg(r.up, 4, true) + seg(r.dn, 17, false) +
+        '</div><span class="tor-val">' + pc(r.up) + ' / ' + pc(r.dn) + '</span></div>';
+    }).join('');
+  }
+
+  function readout(v) {
+    if (!view) return;
+    var m = view.m, dn = gustAt(m, v);
+    var h = '<span><b>V ' + nf(v, 0) + ' m/s</b> (' + nf(v * KT, 0) + ' kt)</span>';
+    if (dn === null) {
+      h += '<span>oltre VD: fuori dal campo di volo</span>';
+    } else {
+      var t = 1 + dn, b = 1 - dn, crit = t > NMAN || b < NNEG;
+      h += '<span class="r-gust">raffica n ' + nf(t) + ' / ' + nf(b) + '</span>';
+      h += '<span class="r-man">limiti manovra +2,5 / −1,0</span>';
+      h += crit ? '<span class="r-flag bad">raffica oltre il limite</span>' : '<span class="r-flag ok">entro i limiti</span>';
+    }
+    $('readout').innerHTML = h;
+  }
+
+  function chart(m) {
+    var box = $('chart');
+    var W = Math.max(280, Math.floor(box.clientWidth) || 600);
+    lastW = W;
+    var H = W < 520 ? 340 : (W < 760 ? 400 : 450);
+    var ml = W < 520 ? 40 : 48, mr = 14, mt = 14, mb = 44;
+    var pw = W - ml - mr, ph = H - mt - mb;
+    var C = m.P.C, D = m.P.D, vd = D.v;
+    var xmax = Math.ceil(vd * 1.08 / 50) * 50;
+    var ymax = Math.max(3, Math.ceil((m.top + 0.3) * 2) / 2);
+    var ymin = Math.min(-1.5, Math.floor((m.bot - 0.3) * 2) / 2);
+    var r = function (x) { return Math.round(x * 10) / 10; };
+    var X = function (v) { return r(ml + v / xmax * pw); };
+    var Y = function (n) { return r(mt + (ymax - n) / (ymax - ymin) * ph); };
+    view = { m: m, ml: ml, pw: pw, xmax: xmax };
+    var f = state.focus;
+    var o = '', n, v, i, d;
+
+    for (n = Math.ceil(ymin); n <= Math.floor(ymax); n++) {
+      o += '<line class="gl" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + Y(n) + '" y2="' + Y(n) + '"/>' +
+        '<text class="tk" x="' + (ml - 7) + '" y="' + (Y(n) + 4) + '" text-anchor="end">' + (n < 0 ? '−' + (-n) : n) + '</text>';
+    }
+    for (v = 0; v <= xmax; v += 50) {
+      o += '<line class="gl" x1="' + X(v) + '" x2="' + X(v) + '" y1="' + mt + '" y2="' + (mt + ph) + '"/>' +
+        '<text class="tk" x="' + X(v) + '" y="' + (mt + ph + 16) + '" text-anchor="middle">' + v + '</text>';
+    }
+    o += '<text class="tk" x="' + (ml + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">Velocità equivalente V [m/s EAS]</text>';
+    o += '<text class="tk" transform="translate(10 ' + (mt + ph / 2) + ') rotate(-90)" text-anchor="middle">Fattore di carico n</text>';
+
+    /* Campo di manovra */
+    if (state.man) {
+      var vtop = Math.min(m.va, vd), vbot = Math.min(m.vsn, vd);
+      d = 'M' + X(0) + ' ' + Y(0);
+      for (i = 1; i <= 24; i++) { v = vtop * i / 24; d += 'L' + X(v) + ' ' + Y(Math.pow(v / m.vs1, 2)); }
+      d += 'L' + X(vd) + ' ' + Y(m.va < vd ? NMAN : Math.pow(vd / m.vs1, 2));
+      d += 'L' + X(vd) + ' ' + Y(m.vsn < vd ? NNEG : -Math.pow(vd / m.vsn, 2));
+      if (m.vsn < vd) d += 'L' + X(m.vsn) + ' ' + Y(NNEG);
+      for (i = 23; i >= 0; i--) { v = vbot * i / 24; d += 'L' + X(v) + ' ' + Y(-Math.pow(v / m.vsn, 2)); }
+      d += 'Z';
+      o += '<g class="grp grp-man"><path class="manfill" d="' + d + '"/><path class="man" d="' + d + '"/>' +
+        '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="14" data-tip="Campo di manovra: n da −1,0 a +2,5 g. I bordi curvi sono lo stallo."/>' +
+        '<text class="lbl lbl-orange" x="' + X(vd) + '" y="' + (Y(NMAN) - 6) + '" text-anchor="end">+2,5 g limite di manovra</text>' +
+        '<text class="lbl lbl-orange" x="' + X(vd) + '" y="' + (Y(NNEG) + 15) + '" text-anchor="end">−1,0 g limite di manovra</text></g>';
+    }
+
+    /* Curve di stallo */
+    if (state.stall) {
+      var vend = Math.min(m.vs1 * Math.sqrt(ymax), xmax), vendn = Math.min(m.vsn * Math.sqrt(-ymin), xmax);
+      var d1 = '', d2 = '';
+      for (i = 0; i <= 48; i++) {
+        v = vend * i / 48; d1 += (i ? 'L' : 'M') + X(v) + ' ' + Y(Math.pow(v / m.vs1, 2));
+        v = vendn * i / 48; d2 += (i ? 'L' : 'M') + X(v) + ' ' + Y(-Math.pow(v / m.vsn, 2));
+      }
+      var ln = Math.min(2.2, ymax - 0.4), lv = m.vs1 * Math.sqrt(ln);
+      var ln2 = Math.max(-1.2, ymin + 0.4), lv2 = m.vsn * Math.sqrt(-ln2);
+      o += '<g class="grp grp-stall"><path class="stall" d="' + d1 + '"/><path class="stall" d="' + d2 + '"/>' +
+        '<path d="' + d1 + '" fill="none" stroke="transparent" stroke-width="14" data-tip="Stallo positivo a CLmax 1,4 · Vs1 = ' + nf(m.vs1, 0) + ' m/s. Sopra la curva l\'ala non genera più portanza."/>' +
+        '<path d="' + d2 + '" fill="none" stroke="transparent" stroke-width="14" data-tip="Stallo negativo a CL = −1,0. Sotto la curva l\'ala non genera più portanza verso il basso."/>' +
+        '<text class="lbl lbl-violet" x="' + Math.max(X(lv) - 8, ml + 100) + '" y="' + (Y(ln) + 4) + '" text-anchor="end">Stallo CLmax 1,4</text>' +
+        '<text class="lbl lbl-violet" x="' + Math.max(X(lv2) - 8, ml + 100) + '" y="' + (Y(ln2) + 4) + '" text-anchor="end">Stallo negativo</text></g>';
+    }
+
+    /* Inviluppo di raffica */
+    var x0 = X(0), y1 = Y(1);
+    var gp = 'M' + x0 + ' ' + y1 + 'L' + X(C.v) + ' ' + Y(C.top) + 'L' + X(D.v) + ' ' + Y(D.top) +
+      'L' + X(D.v) + ' ' + Y(D.bot) + 'L' + X(C.v) + ' ' + Y(C.bot) + 'Z';
+    o += '<defs><clipPath id="critclip"><rect x="0" y="0" width="' + W + '" height="' + Y(NMAN) + '"/>' +
+      '<rect x="0" y="' + Y(NNEG) + '" width="' + W + '" height="' + Math.max(0, H - Y(NNEG)) + '"/></clipPath></defs>';
+    o += '<g class="grp grp-env"><path class="env" d="' + gp + '"/>' +
+      (state.crit ? '<path class="crit" d="' + gp + '" clip-path="url(#critclip)"/>' : '') +
+      '<text class="lbl lbl-blue" x="' + Math.max(X(C.v * 0.72), ml + 62) + '" y="' + (Y(1) + 16) + '" text-anchor="middle">Inviluppo di raffica</text></g>';
+
+    /* Rette di raffica */
+    if (state.mid || f === 'gust' || f === 'speeds') {
+      o += '<g class="grp grp-lines">';
+      [C, D].forEach(function (p) {
+        o += '<line class="ln" x1="' + x0 + '" y1="' + y1 + '" x2="' + X(p.v) + '" y2="' + Y(p.top) + '"/>' +
+          '<line class="ln" x1="' + x0 + '" y1="' + y1 + '" x2="' + X(p.v) + '" y2="' + Y(p.bot) + '"/>';
+      });
+      o += '<text class="lbl lbl-blue" x="' + (X(C.v * 0.5) + 6) + '" y="' + (Y(1 + C.dn * 0.5) - 8) + '" text-anchor="middle" transform="rotate(' +
+        r(Math.atan2(Y(C.top) - y1, X(C.v) - x0) * 180 / Math.PI) + ' ' + (X(C.v * 0.5) + 6) + ' ' + (Y(1 + C.dn * 0.5) - 8) + ')">raffica +15,2 m/s</text></g>';
+    }
+
+    /* Volo livellato */
+    o += '<g class="grp grp-level"><line class="lvl" x1="' + ml + '" x2="' + (ml + pw) + '" y1="' + y1 + '" y2="' + y1 + '"/>' +
+      '<circle cx="' + x0 + '" cy="' + y1 + '" r="5" fill="var(--teal)"/>' +
+      '<text class="lbl lbl-teal" x="' + (ml + 10) + '" y="' + (y1 - 8) + '" text-anchor="start">n = 1 · volo livellato</text></g>';
+
+    o += '<line id="cur" class="cur" x1="0" x2="0" y1="' + mt + '" y2="' + (mt + ph) + '" style="display:none"/>';
+
+    /* Punti */
+    o += '<g class="grp grp-pts">';
+    [C, D].forEach(function (p) {
+      [['top', 1], ['bot', -1]].forEach(function (w) {
+        var nn = p[w[0]], sg = w[1];
+        var bad = sg > 0 ? nn > NMAN : nn < NNEG;
+        var tipTxt = 'V' + p.key + ' · ' + (sg > 0 ? 'raffica verso l\'alto' : 'raffica verso il basso') +
+          ' · V = ' + nf(p.v, 0) + ' m/s (' + nf(p.v * KT, 0) + ' kt) · n = ' + nf(nn) +
+          ' · Δn = ' + (sg > 0 ? '+' : '−') + nf(p.dn) + (bad ? ' · oltre il limite di manovra' : '');
+        var cx = X(p.v), cy = Y(nn);
+        o += '<g class="pt c-' + p.key + '" tabindex="0" role="img" aria-label="' + tipTxt + '" data-tip="' + tipTxt + '">' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="15" fill="transparent"/>' +
+          '<circle class="dot2' + (bad ? ' bad' : '') + '" cx="' + cx + '" cy="' + cy + '" r="5.5"/></g>';
+        o += '<text class="lbl lbl-' + p.key + '" x="' + Math.min(cx, W - mr - 12) + '" y="' + (sg > 0 ? cy - 10 : cy + 18) + '" text-anchor="middle">V' + p.key + '</text>';
+      });
+    });
+    o += '</g>';
+
+    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" data-focus="' + f + '" role="group" aria-label="Diagramma di raffica V-n">' + o + '</svg>';
+    readout(state.vc);
+  }
+
+  function steps() {
+    $('steps').innerHTML = STEPS.map(function (s) {
+      return '<button type="button" class="step" data-k="' + s.k + '" aria-pressed="' + (state.focus === s.k) + '">' + s.t + '</button>';
+    }).join('') + '<button type="button" class="step play" id="tour">' + (tourT ? 'Ferma' : 'Avvia il percorso') + '</button>';
+  }
+
+  function render() {
+    var m = calc(state);
+    kpis(m); chart(m); formula(m); speeds(m); tornado();
+    var cap = $('caption');
+    cap.textContent = captionFor(m);
+    cap.setAttribute('data-k', state.focus);
+  }
+
+  function syncControls() {
+    $('ws').value = state.ws; $('a').value = state.a; $('c').value = state.c; $('vc').value = state.vc;
+    $('o-ws').textContent = nf(state.ws, 0) + ' N/m² (' + nf(state.ws / G, 0) + ' kg/m²)';
+    $('o-a').textContent = nf(state.a, 1) + ' /rad';
+    $('o-c').textContent = nf(state.c, 1) + ' m';
+    $('o-vc').textContent = nf(state.vc, 0) + ' m/s (' + nf(state.vc * KT, 0) + ' kt)';
+  }
+
+  function stopTour() {
+    if (tourT) { clearInterval(tourT); tourT = null; }
+    var b = $('tour'); if (b) b.textContent = 'Avvia il percorso';
+  }
+  function setFocus(k) {
+    state.focus = k;
+    document.querySelectorAll('#steps .step[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-k') === k ? 'true' : 'false'); });
+    render();
+  }
+
+  /* Eventi */
+  ['ws', 'a', 'c', 'vc'].forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      state[id] = parseFloat($(id).value);
+      document.querySelectorAll('input[name=preset]').forEach(function (x) { x.checked = false; });
+      syncControls(); render();
+    });
+  });
+  document.querySelectorAll('input[name=preset]').forEach(function (rb) {
+    rb.addEventListener('change', function () { Object.assign(state, PRESETS[rb.value]); syncControls(); render(); });
+  });
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-k');
+      state[k] = !state[k];
+      b.setAttribute('aria-pressed', state[k] ? 'true' : 'false');
+      render();
+    });
+  });
+  $('steps').addEventListener('click', function (e) {
+    var b = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!b) return;
+    if (b.id === 'tour') {
+      if (tourT) { stopTour(); return; }
+      var order = ['level', 'gust', 'speeds', 'man'], i = 0;
+      setFocus(order[0]); b.textContent = 'Ferma';
+      tourT = setInterval(function () {
+        i++;
+        if (i >= order.length) { stopTour(); return; }
+        setFocus(order[i]);
+      }, 3800);
+      return;
+    }
+    stopTour(); setFocus(b.getAttribute('data-k'));
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target instanceof Element ? e.target.closest('.try') : null;
+    if (!t) return;
+    var inp = $(t.getAttribute('data-for')), fld = $('f-' + t.getAttribute('data-for'));
+    if (!inp || !fld) return;
+    fld.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    inp.focus({ preventScroll: true });
+    fld.classList.remove('pulse'); void fld.offsetWidth; fld.classList.add('pulse');
+  });
+  var cbox = $('chart');
+  cbox.addEventListener('pointermove', function (e) {
+    if (!view) return;
+    var rc = cbox.getBoundingClientRect(), x = e.clientX - rc.left, cur = $('cur');
+    if (!cur) return;
+    if (x < view.ml || x > view.ml + view.pw) { cur.style.display = 'none'; readout(state.vc); return; }
+    var xr = Math.round(x * 10) / 10;
+    cur.setAttribute('x1', xr); cur.setAttribute('x2', xr); cur.style.display = '';
+    readout((x - view.ml) / view.pw * view.xmax);
+  });
+  cbox.addEventListener('pointerleave', function () {
+    var cur = $('cur'); if (cur) cur.style.display = 'none';
+    readout(state.vc);
+  });
+
+  /* Tooltip */
+  var tip = $('tip');
+  function place(x, y) {
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.max(8, Math.min(x + 14, window.innerWidth - w - 8));
+    var top = y + 18 + h > window.innerHeight ? y - h - 12 : y + 18;
+    tip.style.left = left + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  }
+  function show(el, x, y) { tip.textContent = el.getAttribute('data-tip'); tip.classList.add('on'); place(x, y); }
+  function hide() { tip.classList.remove('on'); }
+  function target(e) { return e.target instanceof Element ? e.target.closest('[data-tip]') : null; }
+  document.addEventListener('pointerover', function (e) { var t = target(e); if (t) show(t, e.clientX, e.clientY); });
+  document.addEventListener('pointermove', function (e) { if (tip.classList.contains('on') && target(e)) place(e.clientX, e.clientY); });
+  document.addEventListener('pointerout', function (e) { if (target(e)) hide(); });
+  document.addEventListener('focusin', function (e) { var t = target(e); if (t) { var b = t.getBoundingClientRect(); show(t, b.left + b.width / 2, b.top); } });
+  document.addEventListener('focusout', hide);
+  window.addEventListener('scroll', hide, { passive: true });
+
+  steps();
+  syncControls();
+  render();
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () {
+      var w = Math.floor(cbox.clientWidth);
+      if (w && Math.abs(w - lastW) > 1) render();
+    }).observe(cbox);
+  } else {
+    window.addEventListener('resize', render);
+  }
+})();
+</script>
+
+</body></html>
